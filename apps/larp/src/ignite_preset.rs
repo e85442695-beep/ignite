@@ -18,24 +18,33 @@
 use crate::Console;
 
 /// Default host DXGI card budget (in MiB) for 4 GB WDDM GPUs.
-pub const DEFAULT_CARD_BUDGET_MB: u64 = 1750;
+/// Keeping `--card-budget` at 950 MiB sets `placement_cap` to 760 MiB so
+/// `Pool::Copies` (~665 MiB) stays in upload/system memory instead of locking
+/// dedicated GDDR5 VRAM needed by streamed textures and geometry while driving.
+pub const DEFAULT_CARD_BUDGET_MB: u64 = 950;
 
 /// Default streaming category budget (in MiB) for 4 GB WDDM GPUs.
-pub const DEFAULT_STREAM_BUDGET_MB: u64 = 650;
+pub const DEFAULT_STREAM_BUDGET_MB: u64 = 550;
 
 /// Environment keys applied by the Ignite 4 GB profile when unset in the caller's environment.
 pub const IGNITE_4GB_ENV_DEFAULTS: &[(&str, &str)] = &[
     ("LARP_ALLOW_NO_RT", "1"),
     ("LARP_SKIP_SHADOW_MESH", "0"),
-    ("LARP_RESOLUTION", "1664x936"),
+    ("LARP_RESOLUTION", "1280x720"),
     ("LARP_UPSCALER", "off"),
     ("LARP_FRAME_GENERATION", "off"),
     ("LARP_SHARPENING", "off"),
     ("LARP_FRAME_RATE", "60"),
+    ("LARP_SUBRENDER_WORKERS", "6"),
     ("LARP_PRELOAD_THREADS", "3"),
     ("LARP_LAZY_PIPELINES", "1"),
     ("LARP_PACK_COPIES", "1"),
     ("LARP_CARD_HEAP_MB", "32"),
+    ("LARP_TEX_BLOCK_MB", "8"),
+    ("LARP_COMPACT_TEXTURES", "always"),
+    ("LARP_DRIVER_CACHE_TRIM", "pressure"),
+    ("LARP_OPT_RELEASE_HELD", "1"),
+    ("LARP_OPT_VIEW_MIRROR", "1"),
     ("LARP_RESIDENCY_ALIAS_POOL", "1"),
     ("LARP_KEPT_MIPS_MB", "0"),
     ("LARP_ARENA_KEEP", "0"),
@@ -117,8 +126,8 @@ mod tests {
     fn ignite_4gb_applies_low_vram_defaults_and_respects_explicit_cli_overrides() {
         let (console, stream, card) = resolve_run_budgets(true, None, None, None);
         assert!(matches!(console, Console::SeriesS));
-        assert_eq!(stream, Some(650));
-        assert_eq!(card, Some(1750));
+        assert_eq!(stream, Some(550));
+        assert_eq!(card, Some(950));
 
         let (console_x, stream_custom, card_custom) =
             resolve_run_budgets(true, Some(Console::SeriesX), Some(900), Some(2200));
