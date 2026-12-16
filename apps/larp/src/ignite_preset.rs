@@ -21,10 +21,10 @@ use crate::Console;
 /// Keeping `--card-budget` at 950 MiB sets `placement_cap` to 760 MiB so
 /// `Pool::Copies` (~665 MiB) stays in upload/system memory instead of locking
 /// dedicated GDDR5 VRAM needed by streamed textures and geometry while driving.
-pub const DEFAULT_CARD_BUDGET_MB: u64 = 900;
+pub const DEFAULT_CARD_BUDGET_MB: u64 = 800;
 
 /// Default streaming category budget (in MiB) for 4 GB WDDM GPUs.
-pub const DEFAULT_STREAM_BUDGET_MB: u64 = 500;
+pub const DEFAULT_STREAM_BUDGET_MB: u64 = 450;
 
 /// Environment keys applied by the Ignite 4 GB profile when unset in the caller's environment.
 pub const IGNITE_4GB_ENV_DEFAULTS: &[(&str, &str)] = &[
@@ -36,13 +36,18 @@ pub const IGNITE_4GB_ENV_DEFAULTS: &[(&str, &str)] = &[
     ("LARP_SHARPENING", "off"),
     ("LARP_FRAME_RATE", "60"),
     ("LARP_SUBRENDER_WORKERS", "6"),
-    ("LARP_PRELOAD_THREADS", "3"),
+    ("LARP_PRELOAD_THREADS", "6"),
+    ("LARP_IN_WORLD_PIPELINE_WORKERS", "3"),
     ("LARP_LAZY_PIPELINES", "1"),
+    ("LARP_LAZY_DRAWN_REPLAY", "1"),
+    ("LARP_CUT_PSO_PRELOAD", "1"),
+    ("LARP_WARM_SIBLINGS", "1"),
     ("LARP_PACK_COPIES", "1"),
     ("LARP_CARD_HEAP_MB", "32"),
     ("LARP_TEX_BLOCK_MB", "8"),
     ("LARP_COMPACT_TEXTURES", "always"),
     ("LARP_DRIVER_CACHE_TRIM", "pressure"),
+    ("LARP_STREAM_PRESSURE_MARGIN_PCT", "15"),
     ("LARP_OPT_RELEASE_HELD", "1"),
     ("LARP_OPT_VIEW_MIRROR", "1"),
     ("LARP_RESIDENCY_ALIAS_POOL", "1"),
@@ -56,7 +61,8 @@ pub const IGNITE_4GB_ENV_DEFAULTS: &[(&str, &str)] = &[
     ("LARP_THIN_LARGEST_FIRST", "1"),
     ("LARP_AMBIENT_CHROMA_SCRUB", "1"),
     ("LARP_AMBIENT_ONCE", "1"),
-    ("LARP_AMBIENT_SPECULAR", "0.35,0.0"),
+    ("LARP_AMBIENT_FAST_RESOLVE", "1"),
+    ("LARP_AMBIENT_SPECULAR", "0.25,0.0"),
     ("LARP_AMBIENT_SPECULAR_BOUND", "1"),
     ("LARP_AMBIENT_SPECULAR_FILL", "1"),
     ("LARP_DEPTH_OF_FIELD", "0"),
@@ -131,8 +137,8 @@ mod tests {
     fn ignite_4gb_applies_low_vram_defaults_and_respects_explicit_cli_overrides() {
         let (console, stream, card) = resolve_run_budgets(true, None, None, None);
         assert!(matches!(console, Console::SeriesS));
-        assert_eq!(stream, Some(500));
-        assert_eq!(card, Some(900));
+        assert_eq!(stream, Some(450));
+        assert_eq!(card, Some(800));
 
         let (console_x, stream_custom, card_custom) =
             resolve_run_budgets(true, Some(Console::SeriesX), Some(900), Some(2200));
