@@ -21,10 +21,10 @@ use crate::Console;
 /// Keeping `--card-budget` at 950 MiB sets `placement_cap` to 760 MiB so
 /// `Pool::Copies` (~665 MiB) stays in upload/system memory instead of locking
 /// dedicated GDDR5 VRAM needed by streamed textures and geometry while driving.
-pub const DEFAULT_CARD_BUDGET_MB: u64 = 800;
+pub const DEFAULT_CARD_BUDGET_MB: u64 = 850;
 
 /// Default streaming category budget (in MiB) for 4 GB WDDM GPUs.
-pub const DEFAULT_STREAM_BUDGET_MB: u64 = 450;
+pub const DEFAULT_STREAM_BUDGET_MB: u64 = 480;
 
 /// Environment keys applied by the Ignite 4 GB profile when unset in the caller's environment.
 pub const IGNITE_4GB_ENV_DEFAULTS: &[(&str, &str)] = &[
@@ -47,7 +47,7 @@ pub const IGNITE_4GB_ENV_DEFAULTS: &[(&str, &str)] = &[
     ("LARP_TEX_BLOCK_MB", "8"),
     ("LARP_COMPACT_TEXTURES", "always"),
     ("LARP_DRIVER_CACHE_TRIM", "pressure"),
-    ("LARP_STREAM_PRESSURE_MARGIN_PCT", "15"),
+    ("LARP_STREAM_PRESSURE_MARGIN_PCT", "12"),
     ("LARP_OPT_RELEASE_HELD", "1"),
     ("LARP_OPT_VIEW_MIRROR", "1"),
     ("LARP_RESIDENCY_ALIAS_POOL", "1"),
@@ -137,8 +137,8 @@ mod tests {
     fn ignite_4gb_applies_low_vram_defaults_and_respects_explicit_cli_overrides() {
         let (console, stream, card) = resolve_run_budgets(true, None, None, None);
         assert!(matches!(console, Console::SeriesS));
-        assert_eq!(stream, Some(450));
-        assert_eq!(card, Some(800));
+        assert_eq!(stream, Some(480));
+        assert_eq!(card, Some(850));
 
         let (console_x, stream_custom, card_custom) =
             resolve_run_budgets(true, Some(Console::SeriesX), Some(900), Some(2200));
