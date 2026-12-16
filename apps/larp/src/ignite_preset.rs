@@ -18,19 +18,20 @@
 use crate::Console;
 
 /// Default host DXGI card budget (in MiB) for 4 GB WDDM GPUs.
-pub const DEFAULT_CARD_BUDGET_MB: u64 = 1900;
+pub const DEFAULT_CARD_BUDGET_MB: u64 = 1850;
 
 /// Default streaming category budget (in MiB) for 4 GB WDDM GPUs.
-pub const DEFAULT_STREAM_BUDGET_MB: u64 = 750;
+pub const DEFAULT_STREAM_BUDGET_MB: u64 = 700;
 
 /// Environment keys applied by the Ignite 4 GB profile when unset in the caller's environment.
 pub const IGNITE_4GB_ENV_DEFAULTS: &[(&str, &str)] = &[
     ("LARP_ALLOW_NO_RT", "1"),
     ("LARP_SKIP_SHADOW_MESH", "0"),
-    ("LARP_RESOLUTION", "1280x720"),
-    ("LARP_UPSCALER", "off"),
+    ("LARP_RESOLUTION", "1664x936"),
+    ("LARP_UPSCALER", "fsr"),
+    ("LARP_UPSCALER_SCALE", "ultra quality"),
     ("LARP_FRAME_GENERATION", "off"),
-    ("LARP_SHARPENING", "off"),
+    ("LARP_SHARPENING", "0.3"),
     ("LARP_FRAME_RATE", "60"),
     ("LARP_PRELOAD_THREADS", "3"),
     ("LARP_LAZY_PIPELINES", "1"),
@@ -117,8 +118,8 @@ mod tests {
     fn ignite_4gb_applies_low_vram_defaults_and_respects_explicit_cli_overrides() {
         let (console, stream, card) = resolve_run_budgets(true, None, None, None);
         assert!(matches!(console, Console::SeriesS));
-        assert_eq!(stream, Some(750));
-        assert_eq!(card, Some(1900));
+        assert_eq!(stream, Some(700));
+        assert_eq!(card, Some(1850));
 
         let (console_x, stream_custom, card_custom) =
             resolve_run_budgets(true, Some(Console::SeriesX), Some(900), Some(2200));
