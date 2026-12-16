@@ -35,6 +35,8 @@ pub const IGNITE_4GB_ENV_DEFAULTS: &[(&str, &str)] = &[
     ("LARP_FRAME_GENERATION", "off"),
     ("LARP_SHARPENING", "off"),
     ("LARP_FRAME_RATE", "60"),
+    ("LARP_ASYNC_COMPUTE", "1"),
+    ("LARP_OBJECT_DIRECT", "1"),
     ("LARP_SUBRENDER_WORKERS", "6"),
     ("LARP_PRELOAD_THREADS", "3"),
     ("LARP_LAZY_PIPELINES", "1"),
