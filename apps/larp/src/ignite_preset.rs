@@ -38,7 +38,6 @@ pub const IGNITE_4GB_ENV_DEFAULTS: &[(&str, &str)] = &[
     ("LARP_SUBRENDER_WORKERS", "6"),
     ("LARP_PRELOAD_THREADS", "8"),
     ("LARP_PIPELINE_RECOVERY", "1"),
-    ("LARP_NO_HOLD", "1"),
     ("LARP_IN_WORLD_PIPELINE_WORKERS", "3"),
     ("LARP_LAZY_PIPELINES", "1"),
     ("LARP_LAZY_DRAWN_REPLAY", "1"),
