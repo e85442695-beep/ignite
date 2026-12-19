@@ -1,26 +1,25 @@
 //! Ignite 4 GB Low-VRAM & No-RT runtime profile (`--ignite-4gb` / `IGNITE_4GB=1`).
 //!
 //! Tuned and hardware-benchmarked on NVIDIA GeForce GTX 1650 4 GB GDDR5
-//! (Turing TU117, no hardware RT or Tensor Cores, DP4a INT8 enabled) + AMD Ryzen 5 5500 + 16 GB RAM:
-//! - Keeps total committed card footprint safely under the ~3.95 GB WDDM ceiling (~3.65–3.75 GB)
+//! (Turing TU117, no hardware RT or Tensor Cores) + AMD Ryzen 5 5500 + 16 GB RAM:
+//! - Keeps total committed card footprint safely under the ~3.95 GB WDDM ceiling (~3.55–3.70 GB)
 //!   via 32 MB placed-resource D3D12 heaps (`LARP_CARD_HEAP_MB=32`), zero retained
 //!   evicted mips (`LARP_KEPT_MIPS_MB=0`), zero idle arena retention (`LARP_ARENA_KEEP=0`),
 //!   packed copy batches (`LARP_PACK_COPIES=1`), `LARP_STREAM_PRESSURE_MARGIN_PCT=0` (`card_floor=2`
 //!   so close-up `band 3` textures stay crisp), and `--card-budget 850 --stream-budget 480`.
-//! - Eliminates non-RT indirect-lighting shimmer and un-denoised screen-space IGN grain via
-//!   `LARP_AMBIENT=0.55`, `LARP_AMBIENT_SHADE=0.0,0.4`, `LARP_AMBIENT_HOLD=0.85`,
-//!   `LARP_AMBIENT_TURN_HOLD=1`, `LARP_AMBIENT_WORLD_CACHE=1`, and `LARP_AMBIENT_SPECULAR=0.20,0.0`.
-//! - Leaves `upscaler`, `upscaler_mode`, `upscaler_sharpening`, `frame_generation`, `frame_generator`,
-//!   and `frame_rate` to `settings.ini` (`upscaler = xess`, `upscaler_sharpening = off`, `mvfg 2x`)
-//!   so the in-game `F10` menu stays completely unlocked for live switching.
+//! - Eliminates indoor screen-space IGN AO grain (`LARP_AMBIENT_SHADE=0.0,0.4`, `LARP_AMBIENT_TURN_HOLD=1`)
+//!   while keeping directional sky-matched reflection miss fill (`LARP_AMBIENT=0.75`,
+//!   `LARP_AMBIENT_HOLD=0.45`, `LARP_AMBIENT_SPECULAR=0.85,0.25`) so semi-outdoor overhangs and
+//!   terraces never develop dark reflection-miss blotches.
+//! - Uses `upscaler = fsr` (`upscaler_sharpening = off`, `taa = default`) in `settings.ini`
+//!   (since `fsr::dispatch` binds both `reactive` and `transparency_and_composition` hair masks
+//!   with only ~61 MiB overhead vs XeSS's ~335 MiB without reactive mask) while keeping `F10` unlocked.
 //!
 //! Explicit CLI flags and pre-existing `LARP_*` environment variables always win.
 
 use crate::Console;
 
 /// Default host DXGI card budget (in MiB) for 4 GB WDDM GPUs.
-/// Keeping `--card-budget` at 850 MiB keeps `Pool::Copies` in upload/system memory
-/// and leaves ~250+ MiB headroom under the 3,977 MiB WDDM local budget for DP4a XeSS 2.0 + MVFG 2x.
 pub const DEFAULT_CARD_BUDGET_MB: u64 = 850;
 
 /// Default streaming category budget (in MiB) for 4 GB WDDM GPUs.
@@ -57,17 +56,14 @@ pub const IGNITE_4GB_ENV_DEFAULTS: &[(&str, &str)] = &[
     ("LARP_UPLOAD_TAILS", "1"),
     ("LARP_STRIPED_SWEEP", "1"),
     ("LARP_THIN_LARGEST_FIRST", "1"),
-    ("LARP_AMBIENT", "0.55"),
+    ("LARP_AMBIENT", "0.75"),
     ("LARP_AMBIENT_SHADE", "0.0,0.4"),
-    ("LARP_AMBIENT_HOLD", "0.85"),
+    ("LARP_AMBIENT_HOLD", "0.45"),
     ("LARP_AMBIENT_TURN_HOLD", "1"),
-    ("LARP_AMBIENT_WORLD_CACHE", "1"),
     ("LARP_AMBIENT_CHROMA_SCRUB", "1"),
-    ("LARP_AMBIENT_ONCE", "1"),
     ("LARP_AMBIENT_FAST_RESOLVE", "1"),
-    ("LARP_AMBIENT_SPECULAR", "0.20,0.0"),
+    ("LARP_AMBIENT_SPECULAR", "0.85,0.25"),
     ("LARP_AMBIENT_SPECULAR_BOUND", "1"),
-    ("LARP_AMBIENT_SPECULAR_FILL", "1"),
     ("LARP_DEPTH_OF_FIELD", "0"),
     ("LARP_VIGNETTE", "0"),
     ("LARP_DARK_EDGES", "0"),
@@ -151,23 +147,25 @@ mod tests {
     }
 
     #[test]
-    fn ignite_4gb_keeps_f10_picture_controls_unlocked_and_stabilizes_ambient() {
-        let locked = [
+    fn ignite_4gb_keeps_f10_unlocked_and_prevents_outdoor_reflection_blotches() {
+        let forbidden = [
             "LARP_UPSCALER",
             "LARP_UPSCALER_SCALE",
             "LARP_SHARPENING",
             "LARP_FRAME_GENERATION",
             "LARP_FRAME_GENERATOR",
             "LARP_FRAME_RATE",
+            "LARP_AMBIENT_SPECULAR_FILL",
+            "LARP_AMBIENT_WORLD_CACHE",
         ];
-        for key in locked {
+        for key in forbidden {
             assert!(
                 IGNITE_4GB_ENV_DEFAULTS.iter().all(|&(k, _)| k != key),
-                "{key} must remain unlocked for settings.ini and F10"
+                "{key} must not be forced in defaults"
             );
         }
         assert!(IGNITE_4GB_ENV_DEFAULTS.contains(&("LARP_AMBIENT_SHADE", "0.0,0.4")));
-        assert!(IGNITE_4GB_ENV_DEFAULTS.contains(&("LARP_AMBIENT_WORLD_CACHE", "1")));
+        assert!(IGNITE_4GB_ENV_DEFAULTS.contains(&("LARP_AMBIENT_SPECULAR", "0.85,0.25")));
         assert!(IGNITE_4GB_ENV_DEFAULTS.contains(&("LARP_AMBIENT_TURN_HOLD", "1")));
     }
 }
