@@ -40,6 +40,7 @@ pub const IGNITE_4GB_ENV_DEFAULTS: &[(&str, &str)] = &[
     ("LARP_PIPELINE_RECOVERY", "1"),
     ("LARP_IN_WORLD_PIPELINE_WORKERS", "3"),
     ("LARP_LAZY_PIPELINES", "1"),
+    ("LARP_LAZY_COMPUTE", "1"),
     ("LARP_LAZY_DRAWN_REPLAY", "1"),
     ("LARP_CUT_PSO_PRELOAD", "1"),
     ("LARP_WARM_SIBLINGS", "1"),
